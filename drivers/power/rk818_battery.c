@@ -4118,6 +4118,19 @@ static int rk818_battery_resume(struct platform_device *dev)
 
 	/* sleep: enough time and discharge */
 	if ((di->sleep_dischrg_sec > time_step) && (!di->sleep_chrg_online)) {
+#ifdef CONFIG_PM_WARP
+		/*
+		 * A cold warp removed the board's power for real, so the fuel
+		 * gauge stopped counting and the reported cap is already the
+		 * right answer.  sleep_dischrg() exists for suspend-to-RAM and
+		 * would subtract SLP_CURR_MIN (6mA) per off-hour from dsoc,
+		 * i.e. invent ~2.5%/day of drain that never happened.  Zero the
+		 * interval but still run the call: its relax/OCV calibration
+		 * and low-voltage shutdown checks are useful after a rest.
+		 */
+		if (warp_pmic_cold_started)
+			di->sleep_dischrg_sec = 0;
+#endif
 		if (rk818_bat_sleep_dischrg(di))
 			di->sleep_dischrg_sec = 0;
 	}
