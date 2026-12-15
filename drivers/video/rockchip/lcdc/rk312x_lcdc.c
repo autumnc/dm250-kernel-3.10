@@ -2168,6 +2168,8 @@ static int rk312x_lcdc_early_resume(struct rk_lcdc_driver *dev_drv)
 	lcdc_msk_reg(lcdc_dev, DSP_CTRL1, m_BLANK_EN, v_BLANK_EN(0));
 	lcdc_cfg_done(lcdc_dev);
 
+	spin_unlock(&lcdc_dev->reg_lock);
+
 	if (dev_drv->iommu_enabled) {
 		if (dev_drv->mmu_dev) {
 			/*
@@ -2175,17 +2177,16 @@ static int rk312x_lcdc_early_resume(struct rk_lcdc_driver *dev_drv)
 			 * is not a vaild iommu mapped addr, incase crash,
 			 * delay 30ms to ensure H/W switch done.
 			 */
-			mdelay(30);
+			msleep(30);
 			rockchip_iovmm_activate(dev_drv->dev);
 		}
 	}
 
-	spin_unlock(&lcdc_dev->reg_lock);
 	dev_drv->suspend_flag = 0;
 
 	if (dev_drv->trsm_ops && dev_drv->trsm_ops->enable)
 		dev_drv->trsm_ops->enable();
-	mdelay(100);
+	msleep(100);
 
 	return 0;
 }
@@ -3191,6 +3192,9 @@ static void rk312x_lcdc_shutdown(struct platform_device *pdev)
 
 	flush_kthread_worker(&dev_drv->update_regs_worker);
 	kthread_stop(dev_drv->update_regs_thread);
+
+	if (dev_drv->trsm_ops && dev_drv->trsm_ops->disable)
+		dev_drv->trsm_ops->disable();
 
 	rk312x_lcdc_standby(dev_drv, true);
 	rk312x_lcdc_deinit(lcdc_dev);

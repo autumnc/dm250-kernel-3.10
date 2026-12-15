@@ -563,7 +563,7 @@ void rk31xx_lvds_display_off_snapshot(void) {}
 
 static void rk31xx_lvds_shutdown(struct platform_device *pdev)
 {
-	return;
+	rk31xx_lvds_disable();
 }
 
 #if defined(CONFIG_OF)
