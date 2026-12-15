@@ -4120,15 +4120,19 @@ static int rk818_battery_resume(struct platform_device *dev)
 	if ((di->sleep_dischrg_sec > time_step) && (!di->sleep_chrg_online)) {
 #ifdef CONFIG_PM_WARP
 		/*
-		 * A cold warp removed the board's power for real, so the fuel
-		 * gauge stopped counting and the reported cap is already the
-		 * right answer.  sleep_dischrg() exists for suspend-to-RAM and
-		 * would subtract SLP_CURR_MIN (6mA) per off-hour from dsoc,
-		 * i.e. invent ~2.5%/day of drain that never happened.  Zero the
-		 * interval but still run the call: its relax/OCV calibration
-		 * and low-voltage shutdown checks are useful after a rest.
+		 * A warp resume is not suspend-to-RAM: it is either a warm
+		 * warp returning in place or a cold restore after the board
+		 * was powered off.  sleep_dischrg()'s S2R drain model does
+		 * not apply to the latter.  On a cold restore the LRTC
+		 * interval is the whole off duration (e.g. 14h -> sleep_soc
+		 * 9), which makes it clamp dsoc straight down to the OCV
+		 * rsoc (100% -> 98% display drop for no real drain).  Zero
+		 * the interval but still run the call: its relax/OCV
+		 * calibration and low-voltage shutdown checks are useful
+		 * after a rest.  Plain S2R leaves pm_device_down at
+		 * WARP_STATE_SUSPEND, so it is unaffected.
 		 */
-		if (warp_pmic_cold_started)
+		if (pm_device_down == WARP_STATE_RESUME)
 			di->sleep_dischrg_sec = 0;
 #endif
 		if (rk818_bat_sleep_dischrg(di))

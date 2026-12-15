@@ -196,11 +196,5 @@ int rk818_bulk_write(struct rk818 *rk818, u8 reg,
 		     int count, u8 *buf);
 void rk818_device_shutdown(void);
 
-#ifdef CONFIG_PM_WARP
-/* Set by warp_rk818_resume(): 1 = the PMIC really lost power (cold warp),
- * 0 = it stayed powered (warm warp). */
-extern int warp_pmic_cold_started;
-#endif
-
 #endif
 
